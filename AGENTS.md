@@ -2,31 +2,32 @@
 
 ## 1. Project Context
 - This repository contains the Nirmal Green microgreens website.
-- The Laravel application is located in backend/.
-- The website requirements and roadmap should be maintained in the root plan.md.
-- Inspect the existing project before making architectural decisions.
+- The public PHP storefront is at the repository root.
+- The Laravel API application is located in `backend/`.
+- The future React admin application belongs in `admin/`.
+- Project architecture, business requirements, API conventions, database design, decisions, and deployment guidance are maintained in `docs/`.
+- Inspect the existing project and relevant documentation before making architectural decisions.
 - Do not assume a framework or dependency version without checking the project files.
 
-## 2. Plan-First Development
-- Read plan.md before starting a new feature.
-- If plan.md is missing, ask the user to provide or save it in the project root.
+## 2. Documentation-First Development
+- Read `docs/README.md` to understand the documentation structure before starting substantial work.
+- Read the relevant architecture, business-rule, database, API, and decision documents for the task.
+- Check `docs/decisions/architecture-decisions.md` for decisions and unresolved questions that affect the task.
 - Do not invent business requirements or implement unapproved features.
 - Break approved work into small, verifiable tasks.
 - Present an implementation plan before making substantial changes.
+- If the documentation does not answer a business question, ask the user instead of guessing.
 
 ## 3. Skill Usage
-Project skills are located in .commandcode/skills/.
-
-- Laravel backend: activate laravel-best-practices.
-- Automated testing: activate testing-best-practices.
-- Tailwind CSS: activate tailwindcss-development.
-- Understanding existing conventions: activate infer-conventions.
-- Use only skills relevant to the current task.
-- Read a skill's instructions before relying on its guidance.
+- Laravel Boost is the skill system used for backend API development.
+- Its configured skills are listed in `backend/boost.json`.
+- Use only skills relevant to the current task, and read their instructions before relying on their guidance.
 - Do not claim a skill was applied unless its instructions were loaded.
+- Do not use the obsolete `.commandcode/` skill directory.
 
 ## 4. Laravel Backend Rules
-- Follow backend/AGENTS.md for Laravel-specific requirements.
+- Follow `backend/AGENTS.md` for Laravel-specific requirements.
+- Use the relevant Laravel Boost skills configured in `backend/boost.json`.
 - Inspect sibling files and existing patterns before creating or editing files.
 - Check installed package versions before using version-specific APIs.
 - Prefer Laravel conventions and Artisan generators for Laravel files.
@@ -40,21 +41,21 @@ Project skills are located in .commandcode/skills/.
 - Assign clear responsibilities and explicit file ownership to each subagent.
 - Never allow multiple agents to edit the same file concurrently.
 - Define shared component interfaces before parallel frontend implementation.
-- Pass only relevant file paths, requirements, and findings to subagents.
+- Pass only relevant file paths, requirements, and findings to each subagent.
 - Keep agent reports concise and include files changed, checks executed, results, and blockers.
 - Start with a small number of agents and increase only when parallel work provides a clear benefit.
 - Review all agent changes before accepting them into the final implementation.
 
 ## 6. Security and Data Integrity
 - Never expose secrets, passwords, API keys, or environment variables.
-- Do not overwrite .env files or production configuration without approval.
+- Do not overwrite `.env` files or production configuration without approval.
 - Do not run destructive database, filesystem, or Git commands without approval.
 - Never execute production migrations without explicit approval.
 - Validate inputs and enforce authorization on protected operations.
 - Preserve existing uncommitted user changes.
 
 ## 7. Frontend and Shared Components
-- Inspect the current frontend framework and package.json before implementation.
+- Inspect the current frontend framework and package files before implementation.
 - Reuse existing components and established styling conventions.
 - Avoid introducing a second UI framework without approval.
 - Check responsive behavior, accessibility, empty states, error states, and navigation.
@@ -64,7 +65,7 @@ Project skills are located in .commandcode/skills/.
 - Inspect existing test conventions before writing tests.
 - Write tests for changed business behavior.
 - Run the narrowest relevant test suite first.
-- Follow backend/AGENTS.md for Laravel testing and formatting commands.
+- Follow `backend/AGENTS.md` for Laravel testing and formatting commands.
 - Run applicable frontend lint, tests, and production builds when frontend code changes.
 - Review the Git diff before declaring a task complete.
 - Report actual command results. Never claim an unexecuted test passed.

@@ -1,0 +1,28 @@
+# Git history and metadata
+.git
+
+# Frontend dependencies and build output
+node_modules
+**/node_modules
+dist
+
+# Backend installed dependencies
+backend/vendor
+
+# Environment files and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Keep environment templates
+!.env.example
+!**/.env.example
+
+# Local development tooling
+.opencode
+.kilo
+
+# Operating system files
+.DS_Store
+**/.DS_Store

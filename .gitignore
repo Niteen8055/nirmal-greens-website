@@ -1,5 +1,8 @@
 node_modules/
 .DS_Store
 dist
-/docs
 .opencode
+.env
+.env.*
+!.env.example
+./docs

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "servers": {
+      "laravel-boost": {
+        "type": "local",
+        "command": [
+          "docker",
+          "compose",
+          "run",
+          "--rm",
+          "--no-deps",
+          "-T",
+          "app",
+          "php",
+          "artisan",
+          "boost:mcp"
+        ]
+      }
+    }
+  }
+}
