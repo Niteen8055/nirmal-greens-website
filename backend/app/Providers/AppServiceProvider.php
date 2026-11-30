@@ -2,23 +2,43 @@
 
 namespace App\Providers;
 
+use App\Domain\Identity\Infrastructure\Persistence\Eloquent\CustomerAddress;
+use App\Policies\CustomerAddressPolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        Gate::policy(CustomerAddress::class, CustomerAddressPolicy::class);
+
+        RateLimiter::for('otp-request', function (Request $request) {
+            $email = Str::lower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinute(1)->by('otp-request-email:'.$email),
+                Limit::perHour(5)->by('otp-request-email-hour:'.$email),
+                Limit::perMinute(10)->by('otp-request-ip:'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('otp-verify', function (Request $request) {
+            $email = Str::lower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinute(5)->by('otp-verify-email:'.$email),
+                Limit::perMinute(20)->by('otp-verify-ip:'.$request->ip()),
+            ];
+        });
     }
 }
