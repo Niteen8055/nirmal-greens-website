@@ -15,6 +15,8 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             MicrogreenSeeder::class,
             SubscriptionPlanSeeder::class,
+            DeliveryWindowSeeder::class,
+            DeliveryScheduleRuleSeeder::class,
         ]);
     }
 }
