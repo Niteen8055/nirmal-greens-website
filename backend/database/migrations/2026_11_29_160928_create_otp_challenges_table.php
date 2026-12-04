@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('otp_challenges', function (Blueprint $table) {
             $table->id();
             $table->string('identifier_type', 20);
-            $table->string('identifier', 191);
+            $table->string('identifier', 255);
             $table->string('purpose', 30)->default('auth');
             $table->string('code_hash', 255);
             $table->timestamp('expires_at');
