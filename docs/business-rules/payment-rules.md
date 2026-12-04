@@ -1,18 +1,20 @@
-# Payment Rules — Razorpay Manual Monthly Billing
+# Payment Rules — Razorpay Manual 30-Day Billing
 
 ## 1. Billing model
 
-**Confirmed:** Customers pay manually for each monthly cycle.
+**Confirmed:** Customers pay manually for each 30-day cycle.
 
 Use Razorpay Orders and Checkout. Do not configure Razorpay Subscriptions, automatic recurring mandates or automatic deductions for this launch.
 
-Each paid monthly cycle has its own Razorpay Order and local payment transaction record. A customer must initiate the next cycle's payment.
+Each paid 30-day cycle has its own Razorpay Order and local payment transaction record. A customer must initiate the next cycle's payment.
+
+A new verified payment creates a fresh 30-day period even when the previous cycle's nominal `period_end_on` is still in the future. The two nominal date ranges may overlap; the overlap is informational, and unused days are not credited to the new cycle.
 
 ## 2. Payment flow
 
-1. Customer chooses a plan, four microgreens, address and delivery window(s).
+1. Customer chooses a plan, four microgreens, address and one Morning or Evening delivery window for the cycle.
 2. Laravel creates or reuses the appropriate subscription record.
-3. Laravel creates a monthly cycle in `awaiting_payment` state and snapshots plan price/quantity.
+3. Laravel creates a 30-day cycle in `awaiting_payment` state and snapshots plan price/quantity.
 4. Laravel calculates four delivery dates and reserves four available slots transactionally.
 5. Laravel creates a local `payment_transactions` row with a unique idempotency key.
 6. Laravel creates a Razorpay Order using the cycle amount in paise and stores the provider order ID.
@@ -67,7 +69,7 @@ Cancelling a subscription prevents future cycles. It does not automatically eras
 
 ## 7. Renewal workflow
 
-- Calculate `next_cycle_due_at` using the approved cycle boundary policy.
+- Calculate `next_cycle_due_on` as the latest successful payment date plus 30 local calendar days. The field is a reminder, not an entitlement expiry.
 - Send a renewal reminder using the notification outbox.
 - Customer opens the account/renewal flow and confirms the next cycle's plan and variety selections.
 - Customer starts a new Razorpay Order and pays manually.

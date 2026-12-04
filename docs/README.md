@@ -12,9 +12,9 @@ This documentation pack describes the proposed monorepo, technology stack, backe
 | [Database architecture](database/database-architecture.md) | Domains, tables, columns, relationships and constraints |
 | [Entity relationship diagram](database/er-diagram.md) | Mermaid ER diagram for the core database |
 | [Migration sequence](database/migrations-sequence.md) | Safe order for creating migrations and seed data |
-| [Subscription rules](business-rules/subscription-rules.md) | Plans, quantities, variety selection and monthly cycles |
+| [Subscription rules](business-rules/subscription-rules.md) | Plans, quantities, variety selection and 30-day cycles |
 | [Delivery scheduling](business-rules/delivery-scheduling.md) | Booking cutoffs, dates, time windows and slot reservation |
-| [Payment rules](business-rules/payment-rules.md) | Manual monthly payments using Razorpay Orders |
+| [Payment rules](business-rules/payment-rules.md) | Manual per-cycle payments using Razorpay Orders |
 | [API conventions](api/api-conventions.md) | API versioning, authentication, errors and initial endpoints |
 | [Deployment guide](deployment/deployment-guide.md) | Suggested production topology and operational checklist |
 | [Architecture decisions](decisions/architecture-decisions.md) | Decisions made and items still requiring business confirmation |
@@ -38,6 +38,5 @@ The current project analysis describes the existing public storefront as a PHP 8
 3. Confirm the exact-12:00-PM cutoff behaviour.
 4. Confirm how each plan's total grams are divided across the four selected varieties.
 5. Confirm whether customers choose one delivery window for the whole cycle or a window separately for each delivery.
-6. Confirm how monthly cycle start/end dates and renewal due dates are anchored.
 
 The documents intentionally retain these open questions rather than inventing business policy.

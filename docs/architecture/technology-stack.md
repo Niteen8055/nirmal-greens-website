@@ -24,7 +24,7 @@
 | Authorization | Laravel Policies + Spatie Laravel Permission | Backend roles and permissions |
 | Cache and queue | Redis | Cache, queue transport and distributed coordination |
 | Queue monitoring | Laravel Horizon | Redis queue visibility and operations |
-| Payments | Razorpay Orders + Checkout | Manual monthly payment collection |
+| Payments | Razorpay Orders + Checkout | Manual per-cycle payment collection |
 | Messaging | Meta WhatsApp Cloud API | WhatsApp notifications, subject to opt-in and applicable pricing |
 | Email | Laravel Mail + SMTP/API provider | Transactional email |
 | File storage | S3-compatible object storage | Product, batch and operational files |
@@ -58,6 +58,6 @@ Before production deployment, verify the currently supported PHP/Laravel/Node/My
 
 ## 5. Why a modular monolith
 
-The initial workload is one storefront, one admin application, a subscription workflow and four weekly deliveries per monthly cycle. A single Laravel application divided into domains is easier to test, deploy, observe and operate than a set of microservices at this stage.
+The initial workload is one storefront, one admin application, a subscription workflow and four weekly deliveries per 30-day cycle. A single Laravel application divided into domains is easier to test, deploy, observe and operate than a set of microservices at this stage.
 
 Redis queues handle asynchronous emails, WhatsApp messages and other background work. Introduce additional infrastructure only when measured traffic or operational constraints justify it.

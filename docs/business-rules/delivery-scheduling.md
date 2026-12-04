@@ -6,7 +6,7 @@ All booking-day and booking-cutoff decisions use `Asia/Kolkata`.
 
 The server records the booking timestamp. Do not trust a browser-submitted booking timestamp for deciding the schedule.
 
-The stated cutoff is 12:00 PM. The exact treatment of a booking timestamp equal to 12:00:00 is **pending confirmation**. A proposed implementation convention is `before 12:00` versus `at_or_after 12:00`, but do not treat that convention as owner-approved until confirmed.
+The stated cutoff is 12:00 PM. The exact treatment of a booking timestamp equal to 12:00:00 is **pending owner confirmation**. **Provisional implementation convention:** treat exactly 12:00 PM as the after-cutoff branch. Keep this labelled provisional until the client confirms it.
 
 ## 2. First-delivery rules
 
@@ -28,17 +28,25 @@ Do not guess Friday-after-12 delivery day. Keep that schedule rule inactive/unco
 
 ## 3. Subsequent deliveries
 
-**Confirmed:** The monthly cycle has four deliveries.
+**Confirmed:** The subscription cycle has four deliveries.
 
-**Recommended implementation:** Once the first delivery date is calculated, schedule the remaining three deliveries at seven-day intervals:
+**Confirmed:** Once the first delivery date is calculated, schedule the remaining three deliveries at seven-day intervals:
 
 `delivery_2 = delivery_1 + 7 days`
 
-`delivery_3 = delivery_2 + 7 days`
+`delivery_3 = delivery_1 + 14 days`
 
-`delivery_4 = delivery_3 + 7 days`
+`delivery_4 = delivery_1 + 21 days`
 
-Persist the four dates. Do not recalculate existing booked deliveries whenever an admin changes a scheduling rule.
+Persist the four calculated dates. Do not recalculate existing booked deliveries whenever an admin changes a scheduling rule.
+
+Billing and delivery are independent timelines:
+
+- The billing period lasts 30 local calendar days from the verified payment date.
+- Delivery dates are calculated from the confirmed first delivery date, not from billing Day 1.
+- The seven-day interval does not depend on the billing period or the calendar month.
+- Delivery dates may extend beyond billing Day 30.
+- Day 30 does not expire or cancel an outstanding paid delivery. Fulfil it, and block renewal until all four deliveries are complete.
 
 ## 4. Delivery windows
 
@@ -47,9 +55,9 @@ Persist the four dates. Do not recalculate existing booked deliveries whenever a
 | MORNING | 06:00 | 10:00 |
 | EVENING | 17:00 | 21:00 |
 
-**Confirmed:** The customer selects the delivery window.
+**Confirmed:** The customer selects one delivery window per cycle. That selection applies to all four deliveries in the cycle.
 
-**Pending clarification:** Whether the customer chooses one window for the entire four-delivery cycle or chooses separately for each delivery. The database supports either approach by assigning a `delivery_slot_id` to each delivery. The initial UI can offer one cycle-level preference and copy it to all four deliveries, while still allowing an authorised per-delivery change, if that matches the intended customer experience.
+Persist the selected delivery slot on each individual delivery record. When generating the four delivery records, copy the cycle-level window selection to each one.
 
 ## 5. Delivery capacity and slot reservations
 
@@ -64,7 +72,7 @@ Recommended model:
 - If checkout fails or the hold expires, cancel the pending delivery placeholders and release all four slot reservations.
 - A reservation must never exceed slot capacity.
 
-The reservation expiry duration should be configuration, not a hardcoded value. Choose it based on checkout UX and operational requirements.
+The reservation expiry duration should be configuration, not a hardcoded value. The exact duration is an **open decision**; do not invent one in this document.
 
 ## 6. Schedule algorithm
 
@@ -75,9 +83,9 @@ The reservation expiry duration should be configuration, not a hardcoded value. 
 5. If no active rule exists, reject scheduling with a clear validation error; do not silently fall back.
 6. Resolve the target weekday in the next ISO calendar week.
 7. Generate three additional dates at +7-day intervals.
-8. Offer/check eligible morning/evening slots for each date.
+8. Offer/check the cycle's selected morning or evening window for each of the four dates.
 9. Reserve all four slots transactionally.
-10. Persist all four delivery records and the selected slot IDs.
+10. Persist all four delivery records and the selected slot IDs, copied from the cycle-level window selection.
 
 ## 7. Required automated tests
 
@@ -88,6 +96,8 @@ Test at least:
 - Week/month/year boundaries.
 - Friday-after-noon schedule rejection while unconfigured.
 - Four delivery dates exactly seven days apart.
+- One cycle-level window selection copied to all four delivery records.
+- New cycle rejected while any delivery from the preceding cycle is incomplete.
 - A full slot and a slot with one space remaining.
 - Two concurrent requests attempting to reserve the last slot.
 - Failure/expiry of checkout releasing all four holds.

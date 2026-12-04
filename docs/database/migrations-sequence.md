@@ -2,26 +2,37 @@
 
 Create migrations in dependency order. The filenames below are suggested names; Laravel will add timestamps to migration filenames.
 
-| Order | Suggested migration | Tables |
-|---:|---|---|
-| 1 | `create_users_table` | users |
-| 2 | `create_customer_addresses_table` | customer_addresses |
-| 3 | `create_otp_challenges_table` | otp_challenges |
-| 4 | `create_microgreens_table` | microgreens |
-| 5 | `create_subscription_plans_table` | subscription_plans |
-| 6 | `create_subscriptions_table` | subscriptions |
-| 7 | `create_subscription_cycles_table` | subscription_cycles |
-| 8 | `create_subscription_cycle_varieties_table` | subscription_cycle_varieties |
-| 9 | `create_delivery_windows_table` | delivery_windows |
-| 10 | `create_delivery_schedule_rules_table` | delivery_schedule_rules |
-| 11 | `create_delivery_slots_table` | delivery_slots |
-| 12 | `create_cultivation_batches_table` | cultivation_batches |
-| 13 | `create_deliveries_table` | deliveries |
-| 14 | `create_delivery_items_table` | delivery_items |
-| 15 | `create_payment_transactions_table` | payment_transactions |
-| 16 | `create_payment_webhook_events_table` | payment_webhook_events |
-| 17 | `create_notification_preferences_table` | notification_preferences |
-| 18 | `create_notification_outbox_table` | notification_outbox |
+| Order | Domain | Suggested migration | Tables |
+|---:|---|---|---|
+| 1 | Identity | `create_users_table` | users |
+| 2 | Identity | `create_customer_addresses_table` | customer_addresses |
+| 3 | Identity | `create_otp_challenges_table` | otp_challenges |
+| 4 | Catalog | `create_microgreens_table` | microgreens |
+| 5 | Catalog | `create_subscription_plans_table` | subscription_plans |
+| 6 | Scheduling | `create_delivery_schedule_rules_table` | delivery_schedule_rules |
+| 7 | Scheduling | `create_delivery_windows_table` | delivery_windows |
+| 8 | Scheduling | `create_delivery_slots_table` | delivery_slots |
+| 9 | Subscription | `create_subscriptions_table` | subscriptions |
+| 10 | Subscription | `create_subscription_cycles_table` | subscription_cycles |
+| 11 | Subscription | `create_subscription_cycle_varieties_table` | subscription_cycle_varieties |
+| 12 | Fulfilment | `create_cultivation_batches_table` | cultivation_batches |
+| 13 | Fulfilment | `create_deliveries_table` | deliveries |
+| 14 | Fulfilment | `create_delivery_items_table` | delivery_items |
+| 15 | Billing | `create_payment_transactions_table` | payment_transactions |
+| 16 | Billing | `create_payment_webhook_events_table` | payment_webhook_events |
+| 17 | Notification | `create_notification_preferences_table` | notification_preferences |
+| 18 | Notification | `create_notification_outbox_table` | notification_outbox |
+
+Referenced tables must exist before their dependants. Key dependencies:
+
+- `subscriptions` references `users` and `subscription_plans`.
+- `subscription_cycles` references `subscriptions`, `subscription_plans` and `delivery_windows`. `delivery_window_id` is required, so `delivery_windows` must be created first.
+- `subscription_cycle_varieties` references `subscription_cycles` and `microgreens`.
+- `delivery_slots` references `delivery_windows`.
+- `deliveries` references `subscription_cycles`, `delivery_slots`, `customer_addresses` and `users`.
+- `delivery_items` references `deliveries`, `subscription_cycle_varieties` and `cultivation_batches`.
+- `payment_transactions` references `users`, `subscriptions` and `subscription_cycles`.
+- `notification_preferences` references `users`.
 
 ## Framework and package migrations
 
@@ -42,12 +53,37 @@ Run seeders in this order:
 
 Seeders should be idempotent (use stable codes/slugs and `updateOrCreate`/`upsert`) so they can be run safely in development and controlled deployment workflows.
 
+Checkout cannot create a subscription cycle until `delivery_windows` and the required catalogue records exist. Foreign keys validate references; they do not create referenced rows. Run these seeders before accepting checkout traffic:
+
+- Catalogue rows from `MicrogreenSeeder` and `SubscriptionPlanSeeder`.
+- Delivery windows from `DeliveryWindowSeeder`, because `subscription_cycles.delivery_window_id` is required.
+- Active schedule rules from `DeliveryScheduleRuleSeeder` before delivery dates are calculated.
+
+## Checkout idempotency
+
+First-subscription creation happens before a subscription row exists. Persist the checkout key on the pending cycle, not in a separate table:
+
+- `subscription_cycles.checkout_idempotency_key` `VARCHAR(64)` nullable, with a globally unique index.
+- `subscription_cycles.checkout_request_hash` `CHAR(64)` nullable, storing SHA-256 of the canonical checkout payload.
+- Add a CHECK constraint: `checkout_idempotency_key` and `checkout_request_hash` are both NULL or both populated. MySQL 8.4 supports CHECK constraints.
+- Hash inputs: authenticated user id, selected plan id, four selected microgreen ids in selection order, delivery window id and selected customer address id. Exclude server timestamps, reservation expiry and provider order/payment ids.
+- Retry lookup: find the cycle by key and by the authenticated user through `subscription_cycles.subscription_id → subscriptions.user_id`.
+- Same key and same hash while `awaiting_payment`: return the original pending cycle and checkout state. Do not create another cycle, reservation set or payment attempt.
+- Same key and different hash: return HTTP 409.
+- `payment_expired` cycles are not reactivated by replaying the old key. A new deliberate checkout uses a new key and creates a new cycle.
+- Payment retries on an `awaiting_payment` cycle reuse the checkout key but create separate payment attempts with their own payment transaction idempotency keys.
+- On a global unique-key insert violation: roll back, re-query the key scoped to the authenticated user. Same hash returns the existing checkout; different hash returns HTTP 409; another owner returns a generic HTTP 409 without identifying the owner.
+- Checkout keys stay reserved for the lifetime of retained cycle records. Do not delete payment or cycle history to release a key; retention policy remains unresolved.
+- Lock the user row before first-subscription create-or-reuse, then repeat the user-scoped checkout-key lookup before creating the subscription or cycle. The unique checkout key is the backstop.
+
+Whether checkout should create or reuse a subscription, and whether a customer may hold multiple non-terminal subscriptions, remains unresolved. Do not add a unique constraint on `subscriptions.user_id` and do not assume one subscription per customer.
+
 ## Migration implementation rules
 
 - Use foreign keys and indexes explicitly.
 - Use `restrictOnDelete` or equivalent for paid cycles, transactions, deliveries and other historical records.
 - Do not use cascading deletes for financial history.
-- Add unique constraints for cycle number, variety selection, delivery sequence, delivery item and provider identifiers.
+- Add unique constraints for cycle number, variety selection, delivery sequence, delivery item, provider identifiers and the checkout idempotency key.
 - Use decimal columns for grams and integer paise for currency.
 - Keep timestamps UTC and dates/windows in the business timezone.
 - Do not put all business logic in migrations. Migrations create schema; actions/services enforce business workflows.

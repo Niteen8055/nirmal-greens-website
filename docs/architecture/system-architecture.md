@@ -21,7 +21,7 @@ Current technology: PHP templates, Bootstrap 5, SCSS, Gulp and vanilla JavaScrip
 Responsibilities:
 - Present the Nirmal Greens brand, products and three subscription plans.
 - Let customers register/sign in, manage addresses, select a plan and select four microgreens.
-- Let customers choose delivery windows and complete a manual monthly payment.
+- Let customers choose one Morning or Evening window per cycle and complete a manual per-cycle payment.
 - Show subscription and delivery information through API calls.
 
 The existing storefront should remain in place. Do not rewrite it as React as part of the backend work.
@@ -49,7 +49,7 @@ Technology: Laravel 13 and PHP 8.4 baseline.
 Responsibilities:
 - Authentication and authorization.
 - Product and plan catalogue.
-- Subscription and monthly cycle lifecycle.
+- Subscription and 30-day cycle lifecycle.
 - Delivery rule evaluation and slot reservation.
 - Razorpay Orders, signature verification and webhook processing.
 - Fulfilment and harvest record management.
@@ -100,7 +100,7 @@ flowchart TB
 |---|---|
 | Identity | Users, OTP challenges, customer addresses, roles and permissions |
 | Catalog | Microgreens and subscription plans |
-| Subscription | Subscriptions, monthly cycles and selected cycle varieties |
+| Subscription | Subscriptions, 30-day cycles and selected cycle varieties |
 | Scheduling | Delivery rules, delivery windows, date slots and slot allocation |
 | Fulfilment | Deliveries, delivery items, cultivation batches and harvest records |
 | Billing | Payment transactions, Razorpay integration, webhook events and refunds |
@@ -111,10 +111,10 @@ Cross-domain interactions should use application actions, domain events or clear
 ## 6. Core lifecycle
 
 1. Customer selects a plan and four microgreens.
-2. Backend creates a subscription (if this is the customer's first cycle) and a monthly cycle in `awaiting_payment` state.
+2. Backend creates a subscription (if this is the customer's first cycle) and a 30-day cycle in `awaiting_payment` state.
 3. Backend calculates the four delivery dates using the configured booking rule.
-4. Customer chooses eligible delivery window(s); the backend reserves the four slots transactionally.
-5. Backend creates a Razorpay Order for the monthly cycle.
+4. Customer chooses one eligible Morning or Evening window for the cycle; the backend reserves all four slots transactionally.
+5. Backend creates a Razorpay Order for the 30-day cycle.
 6. Payment confirmation is verified by the backend and/or a validated Razorpay webhook.
 7. The cycle becomes paid and the four pending deliveries become scheduled.
 8. Fulfilment teams prepare, deliver live trays, harvest at the doorstep and record actual weights/status.
