@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Fulfilment\Application\Contracts\DeliveryAuditWriter;
+use App\Domain\Fulfilment\Infrastructure\Persistence\Eloquent\EloquentDeliveryAuditWriter;
 use App\Domain\Identity\Infrastructure\Persistence\Eloquent\CustomerAddress;
 use App\Policies\CustomerAddressPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -15,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(DeliveryAuditWriter::class, EloquentDeliveryAuditWriter::class);
     }
 
     public function boot(): void
