@@ -63,7 +63,7 @@ class SubscriptionPlanEndpointTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => 50,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'billing_interval_months' => 1,
         ]);
 
@@ -80,7 +80,7 @@ class SubscriptionPlanEndpointTest extends TestCase
                     'currency' => 'INR',
                     'grams_per_delivery' => '50.00',
                     'deliveries_per_cycle' => 4,
-                    'varieties_per_delivery' => 4,
+                    'varieties_per_delivery' => 1,
                     'billing_interval_months' => 1,
                 ],
             ],

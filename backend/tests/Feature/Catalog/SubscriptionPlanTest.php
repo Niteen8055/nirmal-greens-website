@@ -52,7 +52,7 @@ class SubscriptionPlanTest extends TestCase
             'price_minor' => 149900,
             'grams_per_delivery' => 50,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'billing_interval_months' => 1,
             'is_active' => true,
             'sort_order' => 2,
@@ -61,7 +61,7 @@ class SubscriptionPlanTest extends TestCase
         $this->assertSame(149900, $plan->price_minor);
         $this->assertSame('50.00', $plan->grams_per_delivery);
         $this->assertSame(4, $plan->deliveries_per_cycle);
-        $this->assertSame(4, $plan->varieties_per_delivery);
+        $this->assertSame(1, $plan->varieties_per_delivery);
         $this->assertSame(1, $plan->billing_interval_months);
         $this->assertTrue($plan->is_active);
         $this->assertSame(2, $plan->sort_order);
@@ -79,7 +79,7 @@ class SubscriptionPlanTest extends TestCase
         $this->assertNull($plan->description);
         $this->assertSame('INR', $plan->currency);
         $this->assertSame(4, $plan->deliveries_per_cycle);
-        $this->assertSame(4, $plan->varieties_per_delivery);
+        $this->assertSame(1, $plan->varieties_per_delivery);
         $this->assertSame(1, $plan->billing_interval_months);
         $this->assertTrue($plan->is_active);
         $this->assertSame(0, $plan->sort_order);
@@ -117,7 +117,7 @@ class SubscriptionPlanTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => 50,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'billing_interval_months' => 1,
             'is_active' => true,
             'sort_order' => 1,

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->char('currency', 3)->default('INR');
             $table->decimal('grams_per_delivery', 8, 2);
             $table->unsignedTinyInteger('deliveries_per_cycle')->default(4);
-            $table->unsignedTinyInteger('varieties_per_delivery')->default(4);
+            $table->unsignedTinyInteger('varieties_per_delivery')->default(1);
             $table->unsignedTinyInteger('billing_interval_months')->default(1);
             $table->boolean('is_active')->default(true);
             $table->unsignedSmallInteger('sort_order')->default(0);

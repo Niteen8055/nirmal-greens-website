@@ -27,7 +27,7 @@ class SubscriptionPlanSeederTest extends TestCase
         $this->assertSame(['50.00', '100.00', '200.00'], $plans->pluck('grams_per_delivery')->all());
         $this->assertSame(['INR', 'INR', 'INR'], $plans->pluck('currency')->all());
         $this->assertSame([4, 4, 4], $plans->pluck('deliveries_per_cycle')->all());
-        $this->assertSame([4, 4, 4], $plans->pluck('varieties_per_delivery')->all());
+        $this->assertSame([1, 1, 1], $plans->pluck('varieties_per_delivery')->all());
         $this->assertSame([1, 1, 1], $plans->pluck('billing_interval_months')->all());
         $this->assertSame([true, true, true], $plans->pluck('is_active')->all());
         $this->assertSame([1, 2, 3], $plans->pluck('sort_order')->all());

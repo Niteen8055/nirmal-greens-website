@@ -25,7 +25,7 @@ class SubscriptionCycleVarietyTest extends TestCase
         $this->assertTrue($variety->cycle->is($cycle));
         $this->assertTrue($variety->microgreen->is($microgreen));
         $this->assertSame(1, $variety->sort_order);
-        $this->assertSame('12.50', $variety->grams_per_delivery);
+        $this->assertSame($cycle->grams_per_delivery, $variety->grams_per_delivery);
     }
 
     public function test_duplicate_microgreen_in_a_cycle_is_rejected(): void
@@ -61,7 +61,7 @@ class SubscriptionCycleVarietyTest extends TestCase
                     'subscription_cycle_id' => $cycle->id,
                     'microgreen_id' => $microgreen->id,
                     'sort_order' => 1,
-                    'grams_per_delivery' => 12.50,
+                    'grams_per_delivery' => $cycle->grams_per_delivery,
                     ...$override,
                 ]);
                 $this->fail('Expected foreign-key rejection for '.array_key_first($override));
@@ -96,7 +96,7 @@ class SubscriptionCycleVarietyTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => $plan->grams_per_delivery,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'booking_at' => now(),
         ]);
 
@@ -112,7 +112,7 @@ class SubscriptionCycleVarietyTest extends TestCase
             'subscription_cycle_id' => $cycle->id,
             'microgreen_id' => $microgreen->id,
             'sort_order' => 1,
-            'grams_per_delivery' => 12.50,
+            'grams_per_delivery' => $cycle->grams_per_delivery,
             ...$overrides,
         ]);
     }

@@ -54,7 +54,7 @@ return new class extends Migration
             $table->foreign('actor_user_id', 'delivery_audits_actor_user_id_foreign')
                 ->references('id')
                 ->on('users')
-                ->nullOnDelete();
+                ->restrictOnDelete();
         });
 
         try {
@@ -64,6 +64,18 @@ return new class extends Migration
                 ."CHECK (CAST(`actor_type` AS BINARY) IN (CAST('admin' AS BINARY), CAST('delivery_person' AS BINARY), CAST('customer' AS BINARY), CAST('system' AS BINARY))), "
                 .'ADD CONSTRAINT `delivery_audits_reference_check` '
                 .'CHECK (`delivery_id` IS NOT NULL OR `delivery_slot_reservation_id` IS NOT NULL)',
+            );
+
+            DB::unprepared(
+                'CREATE TRIGGER `delivery_audits_append_only_update` '
+                .'BEFORE UPDATE ON `delivery_audits` FOR EACH ROW '
+                ."SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'delivery_audits are append-only'",
+            );
+
+            DB::unprepared(
+                'CREATE TRIGGER `delivery_audits_append_only_delete` '
+                .'BEFORE DELETE ON `delivery_audits` FOR EACH ROW '
+                ."SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'delivery_audits are append-only'",
             );
         } catch (Throwable $exception) {
             try {

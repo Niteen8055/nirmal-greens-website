@@ -22,6 +22,20 @@ class FulfilmentSchemaIntegrityTest extends TestCase
 
     private int $windowSequence = 0;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->dropAuditTriggers();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->createAuditTriggers();
+
+        parent::tearDown();
+    }
+
     public function test_composite_delivery_reservation_index_and_foreign_key_exist(): void
     {
         $index = collect(Schema::getIndexes('deliveries'))
@@ -391,14 +405,14 @@ class FulfilmentSchemaIntegrityTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => $plan->grams_per_delivery,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'booking_at' => now(),
         ]);
         SubscriptionCycleVariety::create([
             'subscription_cycle_id' => $cycle->id,
             'microgreen_id' => Microgreen::factory()->create()->id,
             'sort_order' => 1,
-            'grams_per_delivery' => 12.50,
+            'grams_per_delivery' => $plan->grams_per_delivery,
         ]);
         $reservationId = (int) DB::table('delivery_slot_reservations')->insertGetId([
             'subscription_cycle_id' => $cycle->id,
@@ -458,5 +472,26 @@ class FulfilmentSchemaIntegrityTest extends TestCase
             'started_at' => now(),
             ...$overrides,
         ]);
+    }
+
+    private function dropAuditTriggers(): void
+    {
+        DB::unprepared('DROP TRIGGER IF EXISTS `delivery_audits_append_only_update`');
+        DB::unprepared('DROP TRIGGER IF EXISTS `delivery_audits_append_only_delete`');
+    }
+
+    private function createAuditTriggers(): void
+    {
+        DB::unprepared(
+            'CREATE TRIGGER `delivery_audits_append_only_update` '
+            .'BEFORE UPDATE ON `delivery_audits` FOR EACH ROW '
+            ."SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'delivery_audits are append-only'",
+        );
+
+        DB::unprepared(
+            'CREATE TRIGGER `delivery_audits_append_only_delete` '
+            .'BEFORE DELETE ON `delivery_audits` FOR EACH ROW '
+            ."SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'delivery_audits are append-only'",
+        );
     }
 }

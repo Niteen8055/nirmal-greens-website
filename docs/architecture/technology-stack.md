@@ -24,7 +24,7 @@
 | Authorization | Laravel Policies + Spatie Laravel Permission | Backend roles and permissions |
 | Cache and queue | Redis | Cache, queue transport and distributed coordination |
 | Queue monitoring | Laravel Horizon | Redis queue visibility and operations |
-| Payments | Razorpay Orders + Checkout | Manual per-cycle payment collection |
+| Payments | Provider and flow pending confirmation | Manual Razorpay Orders is a candidate; AutoPay is not confirmed for launch and may be considered later |
 | Messaging | Meta WhatsApp Cloud API | WhatsApp notifications, subject to opt-in and applicable pricing |
 | Email | Laravel Mail + SMTP/API provider | Transactional email |
 | File storage | S3-compatible object storage | Product, batch and operational files |

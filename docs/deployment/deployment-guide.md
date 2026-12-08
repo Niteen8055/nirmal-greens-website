@@ -30,7 +30,7 @@ Backend environment categories:
 - Redis host/password/port and queue/cache settings
 - Session domain, secure cookie and Sanctum stateful domains
 - CORS allowed origins
-- Razorpay key ID, key secret and webhook secret
+- Approved payment provider credentials and webhook secret, only after the payment flow is confirmed
 - Email provider/SMTP credentials
 - Meta WhatsApp Cloud API token, phone-number ID and app configuration
 - Object storage credentials
@@ -45,7 +45,7 @@ Storefront environment categories:
 
 - Public API base URL and other public settings only
 
-Never put Razorpay secrets, SMTP passwords, WhatsApp access tokens or database credentials into browser-exposed frontend environment variables.
+Never put payment-provider secrets, SMTP passwords, WhatsApp access tokens or database credentials into browser-exposed frontend environment variables.
 
 ## 3. Build and deployment separation
 
@@ -60,8 +60,12 @@ Deploy each application independently when possible. Coordinate API contract cha
 - Use automated encrypted backups and test restores regularly.
 - Restrict database network access to application/worker hosts.
 - Use separate database users with least privilege.
+- Runtime application account: `SELECT`, `INSERT`, `UPDATE`, `DELETE` only on required tables. No `DROP`, `ALTER`, `CREATE`, `TRIGGER` or `TRUNCATE` capability.
+- Migration account: elevated privileges for reviewed schema changes. Never use the runtime account for migrations.
 - Run migrations as a controlled deployment step after backup and review.
 - Do not use destructive migrations to remove business history.
+- MySQL `TRUNCATE` bypasses `DELETE` triggers. Runtime account must not hold `DROP` privilege.
+- With binary logging enabled, non-`SUPER` migration accounts need `log_bin_trust_function_creators=1` to create triggers. Set this as a reviewed server setting.
 - Monitor disk capacity, slow queries, connections, replication/backup health and failed jobs.
 
 ## 5. Queue and scheduler operations
@@ -81,7 +85,7 @@ Deploy each application independently when possible. Coordinate API contract cha
 - Use Sentry or an equivalent error-monitoring service if selected.
 - Audit privileged changes to plans, schedule rules, slot capacity, refunds and customer records.
 - Rate-limit OTP, login, payment-order and other abuse-prone endpoints.
-- Verify Razorpay webhook signatures and protect the endpoint from replay/duplicate processing.
+- Verify approved payment-provider webhook signatures and protect the endpoint from replay/duplicate processing.
 
 ## 7. Pre-launch checklist
 
@@ -89,7 +93,7 @@ Deploy each application independently when possible. Coordinate API contract cha
 - [ ] Confirm production PHP/Laravel/Node/MySQL versions and security patches.
 - [ ] Configure DNS and HTTPS for all three hostnames.
 - [ ] Configure Sanctum, session domain, CSRF and CORS.
-- [ ] Configure Razorpay live credentials and webhook URL.
+- [ ] Confirm the launch payment method, then configure approved payment-provider credentials and webhook URL.
 - [ ] Configure WhatsApp opt-in and approved templates where applicable.
 - [ ] Configure transactional email provider and sender-domain authentication.
 - [ ] Configure database backups and perform a restore drill.

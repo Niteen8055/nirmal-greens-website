@@ -81,9 +81,15 @@ class DeliveryTest extends TestCase
     {
         $context = $this->context();
         $reservationIds = [1 => $context['reservation_id']];
+        $slots = [1 => $context['slot']];
 
         for ($sequence = 2; $sequence <= 4; $sequence++) {
-            $reservationIds[$sequence] = $this->addSequence($context['cycle'], $context['slot'], $sequence);
+            $slots[$sequence] = DeliverySlot::create([
+                'delivery_date' => '2026-12-'.(10 + (7 * ($sequence - 1))),
+                'delivery_window_id' => $context['slot']->delivery_window_id,
+                'capacity' => 10,
+            ]);
+            $reservationIds[$sequence] = $this->addSequence($context['cycle'], $slots[$sequence], $sequence);
         }
 
         foreach ($reservationIds as $sequence => $reservationId) {
@@ -150,9 +156,9 @@ class DeliveryTest extends TestCase
     {
         $context = $this->context();
 
-        $this->delivery($context, ['quantity_grams' => 50]);
+        $this->delivery($context, ['quantity_grams' => $context['cycle']->grams_per_delivery]);
 
-        $this->assertSame('50.00', DB::table('deliveries')->value('quantity_grams'));
+        $this->assertSame($context['cycle']->grams_per_delivery, DB::table('deliveries')->value('quantity_grams'));
     }
 
     public function test_zero_and_negative_quantity_are_rejected_by_check(): void
@@ -319,7 +325,7 @@ class DeliveryTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => $plan->grams_per_delivery,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'booking_at' => now(),
         ]);
 
@@ -372,7 +378,7 @@ class DeliveryTest extends TestCase
             'subscription_cycle_id' => $cycle->id,
             'microgreen_id' => Microgreen::factory()->create()->id,
             'sort_order' => $sequence,
-            'grams_per_delivery' => 12.50,
+            'grams_per_delivery' => $cycle->grams_per_delivery,
         ]);
     }
 
@@ -387,7 +393,7 @@ class DeliveryTest extends TestCase
             'sequence_number' => 1,
             'delivery_slot_reservation_id' => $context['reservation_id'],
             'assigned_microgreen_id' => Microgreen::factory()->create()->id,
-            'quantity_grams' => 50,
+            'quantity_grams' => $context['cycle']->grams_per_delivery,
             'customer_address_id' => null,
             'address_snapshot' => json_encode(['address_line_1' => '1 Test Street']),
             'status' => 'scheduled',

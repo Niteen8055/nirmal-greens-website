@@ -50,6 +50,11 @@ class DeliverySlotReservationTest extends TestCase
         $this->assertTrue($idCycleSequence['unique']);
         $this->assertSame(['id', 'subscription_cycle_id', 'sequence_number'], $idCycleSequence['columns']);
 
+        $cycleSlot = $indexes->firstWhere('name', 'delivery_slot_reservations_cycle_slot_unique');
+        $this->assertNotNull($cycleSlot);
+        $this->assertTrue($cycleSlot['unique']);
+        $this->assertSame(['subscription_cycle_id', 'delivery_slot_id'], $cycleSlot['columns']);
+
         $this->assertNotNull($indexes->firstWhere('name', 'delivery_slot_reservations_delivery_slot_id_index'));
     }
 
@@ -76,11 +81,12 @@ class DeliverySlotReservationTest extends TestCase
     public function test_valid_sequence_range_is_accepted(): void
     {
         [$cycle, $slot] = $this->context();
+        $secondSlot = $this->slot($slot->delivery_window_id, '2026-12-17');
         $this->variety($cycle, 1);
         $this->variety($cycle, 4);
 
         $this->reservation($cycle, $slot, 1);
-        $this->reservation($cycle, $slot, 4);
+        $this->reservation($cycle, $secondSlot, 4);
 
         $this->assertSame(2, DB::table('delivery_slot_reservations')->count());
     }
@@ -107,14 +113,32 @@ class DeliverySlotReservationTest extends TestCase
     public function test_all_statuses_are_accepted(): void
     {
         [$cycle, $slot] = $this->context();
+        $slots = [
+            $slot,
+            $this->slot($slot->delivery_window_id, '2026-12-17'),
+            $this->slot($slot->delivery_window_id, '2026-12-24'),
+            $this->slot($slot->delivery_window_id, '2026-12-31'),
+        ];
 
         foreach (['held', 'confirmed', 'expired', 'released'] as $index => $status) {
             $sequence = $index + 1;
             $this->variety($cycle, $sequence);
-            $this->reservation($cycle, $slot, $sequence, $status);
+            $this->reservation($cycle, $slots[$index], $sequence, $status);
         }
 
         $this->assertSame(4, DB::table('delivery_slot_reservations')->count());
+    }
+
+    public function test_duplicate_cycle_slot_is_rejected(): void
+    {
+        [$cycle, $slot] = $this->context();
+        $this->variety($cycle, 1);
+        $this->variety($cycle, 2);
+        $this->reservation($cycle, $slot, 1);
+
+        $this->expectException(QueryException::class);
+
+        $this->reservation($cycle, $slot, 2);
     }
 
     public function test_invalid_status_is_rejected(): void
@@ -165,12 +189,13 @@ class DeliverySlotReservationTest extends TestCase
     public function test_unique_cycle_sequence_is_enforced(): void
     {
         [$cycle, $slot] = $this->context();
+        $secondSlot = $this->slot($slot->delivery_window_id, '2026-12-17');
         $this->variety($cycle, 1);
         $this->reservation($cycle, $slot, 1);
 
         $this->expectException(QueryException::class);
 
-        $this->reservation($cycle, $slot, 1);
+        $this->reservation($cycle, $secondSlot, 1);
     }
 
     public function test_deletes_are_restricted(): void
@@ -223,7 +248,7 @@ class DeliverySlotReservationTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => $plan->grams_per_delivery,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'booking_at' => now(),
         ]);
 
@@ -236,7 +261,16 @@ class DeliverySlotReservationTest extends TestCase
             'subscription_cycle_id' => $cycle->id,
             'microgreen_id' => Microgreen::factory()->create()->id,
             'sort_order' => $sequence,
-            'grams_per_delivery' => 12.50,
+            'grams_per_delivery' => $cycle->grams_per_delivery,
+        ]);
+    }
+
+    private function slot(int $windowId, string $date): DeliverySlot
+    {
+        return DeliverySlot::create([
+            'delivery_date' => $date,
+            'delivery_window_id' => $windowId,
+            'capacity' => 10,
         ]);
     }
 

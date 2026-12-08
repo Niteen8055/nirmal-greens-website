@@ -71,17 +71,19 @@ Use appropriate HTTP statuses: 200, 201, 202, 204, 400, 401, 403, 404, 409, 422,
 | POST | `/subscriptions` | Create subscription/first-cycle checkout intent |
 | GET | `/subscriptions` | List current user's subscriptions |
 | GET | `/subscriptions/{id}` | Subscription detail |
-| POST | `/subscriptions/{id}/cycles` | Start a manually paid cycle |
+| POST | `/subscriptions/{id}/cycles` | Start a cycle through the approved payment flow |
 | GET | `/subscription-cycles/{id}` | Cycle detail/status |
-| POST | `/subscription-cycles/{id}/renewal` | Initiate manual renewal |
+| POST | `/subscription-cycles/{id}/renewal` | Initiate renewal through the approved payment flow |
 
 ### Payment
 
+Payment method is pending confirmation. The Razorpay-specific endpoints below are candidates only and must not be implemented until the payment flow is approved. AutoPay is not confirmed for the current launch and may be considered in the future.
+
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/payments/razorpay/orders` | Create a Razorpay Order for a cycle |
-| POST | `/payments/razorpay/verify` | Verify checkout result server-side |
-| POST | `/webhooks/razorpay` | Receive Razorpay events |
+| POST | `/payments/razorpay/orders` | Candidate: create a Razorpay Order for a cycle |
+| POST | `/payments/razorpay/verify` | Candidate: verify checkout result server-side |
+| POST | `/webhooks/razorpay` | Candidate: receive Razorpay events |
 | GET | `/payments/{id}` | Payment status (authorised user only) |
 
 ### Deliveries
@@ -90,7 +92,9 @@ Use appropriate HTTP statuses: 200, 201, 202, 204, 400, 401, 403, 404, 409, 422,
 |---|---|---|
 | GET | `/deliveries` | Current user's delivery history |
 | GET | `/deliveries/{id}` | Delivery detail |
-| PATCH | `/deliveries/{id}/slot` | Change an eligible future delivery slot |
+| PATCH | `/deliveries/{id}/slot` | Change an eligible future delivery slot before Packed |
+
+Delivery sequence maps to the customer's selection order: delivery 1 uses variety 1, delivery 2 uses variety 2, and so on. Each delivery contains only its assigned microgreen. Delivery OTP has no time expiry and allows five incorrect attempts.
 
 Admin endpoints should use a separate route group/prefix (for example `/admin/...`) protected by appropriate roles and policies.
 

@@ -15,13 +15,17 @@ Create migrations in dependency order. The filenames below are suggested names; 
 | 9 | Subscription | `create_subscriptions_table` | subscriptions |
 | 10 | Subscription | `create_subscription_cycles_table` | subscription_cycles |
 | 11 | Subscription | `create_subscription_cycle_varieties_table` | subscription_cycle_varieties |
-| 12 | Fulfilment | `create_cultivation_batches_table` | cultivation_batches |
+| 12 | Fulfilment | `create_delivery_slot_reservations_table` | delivery_slot_reservations |
 | 13 | Fulfilment | `create_deliveries_table` | deliveries |
-| 14 | Fulfilment | `create_delivery_items_table` | delivery_items |
-| 15 | Billing | `create_payment_transactions_table` | payment_transactions |
-| 16 | Billing | `create_payment_webhook_events_table` | payment_webhook_events |
-| 17 | Notification | `create_notification_preferences_table` | notification_preferences |
-| 18 | Notification | `create_notification_outbox_table` | notification_outbox |
+| 14 | Fulfilment | `create_delivery_attempts_table` | delivery_attempts |
+| 15 | Fulfilment | `create_delivery_confirmation_otps_table` | delivery_confirmation_otps |
+| 16 | Fulfilment | `create_delivery_audits_table` | delivery_audits |
+| 17 | Billing | `create_payment_transactions_table` | payment_transactions |
+| 18 | Billing | `create_payment_webhook_events_table` | payment_webhook_events |
+| 19 | Notification | `create_notification_preferences_table` | notification_preferences |
+| 20 | Notification | `create_notification_outbox_table` | notification_outbox |
+
+Orders 1–16 describe the implemented launch schema. Orders 17–20 remain planned until Billing and Notification are implemented. Do not create `cultivation_batches` or `delivery_items` for the launch model.
 
 Referenced tables must exist before their dependants. Key dependencies:
 
@@ -29,8 +33,11 @@ Referenced tables must exist before their dependants. Key dependencies:
 - `subscription_cycles` references `subscriptions`, `subscription_plans` and `delivery_windows`. `delivery_window_id` is required, so `delivery_windows` must be created first.
 - `subscription_cycle_varieties` references `subscription_cycles` and `microgreens`.
 - `delivery_slots` references `delivery_windows`.
-- `deliveries` references `subscription_cycles`, `delivery_slots`, `customer_addresses` and `users`.
-- `delivery_items` references `deliveries`, `subscription_cycle_varieties` and `cultivation_batches`.
+- `delivery_slot_reservations` references `subscription_cycles`, `delivery_slots` and the matching cycle variety by cycle/sequence.
+- `deliveries` references `subscription_cycles`, `delivery_slot_reservations`, the matching cycle variety by cycle/sequence, `microgreens`, `customer_addresses` and `users`.
+- `delivery_attempts` references `deliveries`, `delivery_slots` and `users`.
+- `delivery_confirmation_otps` references `deliveries`, `delivery_attempts` and `users`.
+- `delivery_audits` references `deliveries`, `delivery_slot_reservations` and `users`.
 - `payment_transactions` references `users`, `subscriptions` and `subscription_cycles`.
 - `notification_preferences` references `users`.
 
@@ -49,7 +56,7 @@ Run seeders in this order:
 2. `SubscriptionPlanSeeder`: BASICS, HEALTH, PERSONALIZED.
 3. `DeliveryWindowSeeder`: MORNING 06:00–10:00, EVENING 17:00–21:00.
 4. `DeliveryScheduleRuleSeeder`: all explicitly defined weekday rules; Friday after 12 PM remains inactive until clarified.
-5. `RolePermissionSeeder`: initial roles and permissions for the admin application.
+5. `RolePermissionSeeder`: initial roles; permissions are added when admin authorization is implemented.
 
 Seeders should be idempotent (use stable codes/slugs and `updateOrCreate`/`upsert`) so they can be run safely in development and controlled deployment workflows.
 
@@ -83,9 +90,11 @@ Whether checkout should create or reuse a subscription, and whether a customer m
 - Use foreign keys and indexes explicitly.
 - Use `restrictOnDelete` or equivalent for paid cycles, transactions, deliveries and other historical records.
 - Do not use cascading deletes for financial history.
-- Add unique constraints for cycle number, variety selection, delivery sequence, delivery item, provider identifiers and the checkout idempotency key.
+- Add unique constraints for cycle number, variety selection, delivery sequence, delivery slot reservation, provider identifiers and the checkout idempotency key.
 - Use decimal columns for grams and integer paise for currency.
 - Keep timestamps UTC and dates/windows in the business timezone.
+- Do not create `cultivation_batches` or `delivery_items` for the launch model.
+- Enforce delivery audit append-only behaviour with a trigger or restricted database privileges.
 - Do not put all business logic in migrations. Migrations create schema; actions/services enforce business workflows.
 
 ## Suggested implementation and verification commands
@@ -108,5 +117,11 @@ Only run rollback commands against a disposable local/test database unless the i
 - Foreign keys reject invalid references.
 - Unique constraints reject duplicate cycle numbers and delivery sequence numbers.
 - Four selected varieties and four deliveries are enforced by application services.
+- Each delivery is assigned the customer's selected variety for its sequence.
+- Each delivery quantity equals the cycle's full plan quantity.
+- Four slot reservations are all-or-none with a shared 15-minute expiry.
 - Slot reservation and payment activation are transactionally safe.
+- Late payment re-reserves all four original slots or none.
+- Microgreen assignment, delivery date/slot and delivery-person assignment locks are enforced at their approved status boundaries.
+- Delivery audit records reject update and delete.
 - Rollback behaviour is verified for each migration before production use.

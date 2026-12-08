@@ -1,6 +1,6 @@
 # Nirmal Greens — Engineering Documentation
 
-This documentation pack describes the proposed monorepo, technology stack, backend architecture, database model, subscription rules, delivery scheduling, manual Razorpay billing, API conventions and deployment approach for Nirmal Greens.
+This documentation pack describes the proposed monorepo, technology stack, backend architecture, database model, subscription rules, delivery scheduling, pending payment decision, API conventions and deployment approach for Nirmal Greens.
 
 ## Documentation map
 
@@ -14,7 +14,8 @@ This documentation pack describes the proposed monorepo, technology stack, backe
 | [Migration sequence](database/migrations-sequence.md) | Safe order for creating migrations and seed data |
 | [Subscription rules](business-rules/subscription-rules.md) | Plans, quantities, variety selection and 30-day cycles |
 | [Delivery scheduling](business-rules/delivery-scheduling.md) | Booking cutoffs, dates, time windows and slot reservation |
-| [Payment rules](business-rules/payment-rules.md) | Manual per-cycle payments using Razorpay Orders |
+| [Fulfilment rules](business-rules/fulfilment-rules.md) | Customer-specific allocation, assignment locks, delivery OTP, failure reasons and audit history |
+| [Payment rules](business-rules/payment-rules.md) | Pending payment decision, candidate manual Razorpay flow and future AutoPay option |
 | [API conventions](api/api-conventions.md) | API versioning, authentication, errors and initial endpoints |
 | [Deployment guide](deployment/deployment-guide.md) | Suggested production topology and operational checklist |
 | [Architecture decisions](decisions/architecture-decisions.md) | Decisions made and items still requiring business confirmation |
@@ -36,7 +37,11 @@ The current project analysis describes the existing public storefront as a PHP 8
 1. Inspect the current repository and protect all existing/uncommitted work.
 2. Resolve the pending Friday-after-12-PM delivery weekday.
 3. Confirm the exact-12:00-PM cutoff behaviour.
-4. Confirm how each plan's total grams are divided across the four selected varieties.
-5. Confirm whether customers choose one delivery window for the whole cycle or a window separately for each delivery.
+4. Confirm the launch payment method. Manual Razorpay Orders is a candidate, not an approved decision.
+5. Confirm whether AutoPay is deferred to a future phase or included in launch scope. AutoPay is not confirmed for the current launch and is not permanently excluded.
+6. Confirm taxes and delivery charges treatment.
+7. Confirm whether multiple non-terminal subscriptions per customer are allowed.
+8. Confirm cancellation and refund rules for an already-paid cycle.
+9. Confirm retention policy for expired unpaid cycles and payment attempts.
 
-The documents intentionally retain these open questions rather than inventing business policy.
+All other approved rules are documented in the business-rules and database documents. The remaining open items are also listed in `decisions/architecture-decisions.md`.

@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Domain\Fulfilment\Application\Contracts\DeliveryAuditWriter;
+use App\Domain\Fulfilment\Application\Contracts\DeliverySlotReservationStore;
 use App\Domain\Fulfilment\Infrastructure\Persistence\Eloquent\EloquentDeliveryAuditWriter;
+use App\Domain\Fulfilment\Infrastructure\Persistence\Eloquent\EloquentDeliverySlotReservationStore;
 use App\Domain\Identity\Infrastructure\Persistence\Eloquent\CustomerAddress;
 use App\Policies\CustomerAddressPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(DeliveryAuditWriter::class, EloquentDeliveryAuditWriter::class);
+        $this->app->bind(DeliverySlotReservationStore::class, EloquentDeliverySlotReservationStore::class);
     }
 
     public function boot(): void

@@ -51,7 +51,7 @@ Responsibilities:
 - Product and plan catalogue.
 - Subscription and 30-day cycle lifecycle.
 - Delivery rule evaluation and slot reservation.
-- Razorpay Orders, signature verification and webhook processing.
+- Payment provider integration, signature verification and webhook processing once the payment flow is approved.
 - Fulfilment and harvest record management.
 - Email and WhatsApp notification orchestration.
 - Audit logging and administrative APIs.
@@ -80,7 +80,7 @@ flowchart TB
     DB[(MySQL)]
     Redis[(Redis)]
     Queue[Laravel queue workers]
-    Razorpay[Razorpay]
+    PaymentProvider[Payment provider TBD]
     WhatsApp[WhatsApp Cloud API]
     Email[Email provider]
 
@@ -89,7 +89,7 @@ flowchart TB
     API --> DB
     API --> Redis
     Redis --> Queue
-    API <-->|Orders and webhooks| Razorpay
+    API <-->|Approved payment flow| PaymentProvider
     Queue --> WhatsApp
     Queue --> Email
 ```
@@ -102,31 +102,31 @@ flowchart TB
 | Catalog | Microgreens and subscription plans |
 | Subscription | Subscriptions, 30-day cycles and selected cycle varieties |
 | Scheduling | Delivery rules, delivery windows, date slots and slot allocation |
-| Fulfilment | Deliveries, delivery items, cultivation batches and harvest records |
-| Billing | Payment transactions, Razorpay integration, webhook events and refunds |
+| Fulfilment | Customer-specific produce allocation, deliveries, delivery attempts, delivery confirmation OTPs and delivery audits. Cultivation and sourcing are client-handled and outside the backend scope. |
+| Billing | Payment decision, payment transactions, approved provider integration, webhook events and refunds. Payment method is pending confirmation. |
 | Notification | Notification preferences, templates, outbox and channel adapters |
 
 Cross-domain interactions should use application actions, domain events or clearly defined interfaces. Avoid controllers directly updating tables owned by several domains.
 
 ## 6. Core lifecycle
 
-1. Customer selects a plan and four microgreens.
+1. Customer selects a plan and four microgreens. Each selected variety is assigned to one delivery in selection order.
 2. Backend creates a subscription (if this is the customer's first cycle) and a 30-day cycle in `awaiting_payment` state.
 3. Backend calculates the four delivery dates using the configured booking rule.
-4. Customer chooses one eligible Morning or Evening window for the cycle; the backend reserves all four slots transactionally.
-5. Backend creates a Razorpay Order for the 30-day cycle.
-6. Payment confirmation is verified by the backend and/or a validated Razorpay webhook.
+4. Customer chooses one eligible Morning or Evening window for the cycle; the backend reserves all four slots transactionally with a 15-minute hold.
+5. Backend starts the payment flow for the 30-day cycle once it is approved. The payment provider and flow are pending business confirmation.
+6. Payment confirmation is verified by the backend and/or a validated provider webhook after the flow is approved.
 7. The cycle becomes paid and the four pending deliveries become scheduled.
-8. Fulfilment teams prepare, deliver live trays, harvest at the doorstep and record actual weights/status.
-9. Customer manually initiates payment for the next cycle. No automatic recurring mandate is assumed.
+8. Fulfilment teams deliver each customer's assigned microgreen on its scheduled date and record delivery status. Customer-specific produce allocation is reserved before harvesting; cultivation and sourcing are handled by the client.
+9. Renewal payment follows the approved payment flow. AutoPay is not confirmed for the current launch and may be considered in the future.
 
 ## 7. Security boundaries
 
 - Only Laravel may read or write business database records.
 - React route guards improve navigation but do not replace Laravel authorization.
 - Enforce roles and permissions in middleware, policies and application actions.
-- Keep Razorpay secret keys and webhook secrets only on the backend.
-- Verify Razorpay signatures server-side.
+- Keep approved payment-provider secret keys and webhook secrets only on the backend.
+- Verify payment-provider signatures server-side once the payment flow is approved.
 - Do not expose OTP values, payment secrets or sensitive provider payloads to the browser.
 - Use HTTPS, secure cookies, CSRF protection, rate limits and audit logs.
 

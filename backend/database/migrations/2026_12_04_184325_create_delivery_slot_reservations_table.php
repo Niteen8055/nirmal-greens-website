@@ -34,6 +34,10 @@ return new class extends Migration
                 ['id', 'subscription_cycle_id', 'sequence_number'],
                 'delivery_slot_reservations_id_cycle_sequence_unique',
             );
+            $table->unique(
+                ['subscription_cycle_id', 'delivery_slot_id'],
+                'delivery_slot_reservations_cycle_slot_unique',
+            );
             $table->index('delivery_slot_id', 'delivery_slot_reservations_delivery_slot_id_index');
             $table->index(
                 ['status', 'hold_expires_at'],

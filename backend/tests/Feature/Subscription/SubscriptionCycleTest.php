@@ -29,7 +29,7 @@ class SubscriptionCycleTest extends TestCase
         $this->assertSame('INR', $cycle->currency);
         $this->assertSame('50.00', $cycle->grams_per_delivery);
         $this->assertSame(4, $cycle->deliveries_per_cycle);
-        $this->assertSame(4, $cycle->varieties_per_delivery);
+        $this->assertSame(1, $cycle->varieties_per_delivery);
         $this->assertSame('awaiting_payment', $cycle->status);
     }
 
@@ -113,7 +113,7 @@ class SubscriptionCycleTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => $plan->grams_per_delivery,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'booking_at' => now(),
             'status' => 'awaiting_payment',
         ]);
@@ -194,7 +194,7 @@ class SubscriptionCycleTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => $plan->grams_per_delivery,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'booking_at' => now(),
             ...$overrides,
         ]);

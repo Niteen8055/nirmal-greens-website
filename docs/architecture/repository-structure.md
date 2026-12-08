@@ -112,7 +112,7 @@ Each application should be buildable independently.
 - Commit `.env.example` files with safe placeholder values.
 - Never commit real `.env` files, payment secrets, OTP secrets, WhatsApp tokens or database passwords.
 - Keep frontend-exposed Vite variables non-secret. Anything prefixed for exposure to browser code must be treated as public.
-- Store Razorpay keys and webhook secrets only in the Laravel backend environment.
+- Store approved payment-provider keys and webhook secrets only in the Laravel backend environment, after the payment flow is confirmed.
 
 ## 4. Git protection before backend work
 

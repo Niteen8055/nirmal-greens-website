@@ -300,14 +300,14 @@ class DeliveryAuditRecorderTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => $plan->grams_per_delivery,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'booking_at' => now(),
         ]);
         SubscriptionCycleVariety::create([
             'subscription_cycle_id' => $cycle->id,
             'microgreen_id' => Microgreen::factory()->create()->id,
             'sort_order' => 1,
-            'grams_per_delivery' => 12.50,
+            'grams_per_delivery' => $plan->grams_per_delivery,
         ]);
         $reservationId = (int) DB::table('delivery_slot_reservations')->insertGetId([
             'subscription_cycle_id' => $cycle->id,

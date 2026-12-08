@@ -79,7 +79,7 @@ class DeliveryAuditTest extends TestCase
 
         $actor = $foreignKeys->first(fn (array $key): bool => $key['columns'] === ['actor_user_id']);
         $this->assertSame('users', $actor['foreign_table']);
-        $this->assertSame('set null', $actor['on_delete']);
+        $this->assertSame('restrict', $actor['on_delete']);
     }
 
     public function test_check_constraints_exist_and_are_enforced(): void
@@ -222,17 +222,44 @@ class DeliveryAuditTest extends TestCase
         DB::table('delivery_slot_reservations')->where('id', $context['reservation_id'])->delete();
     }
 
-    public function test_deleting_actor_user_sets_null_and_keeps_audit(): void
+    public function test_deleting_actor_user_is_restricted_and_keeps_audit(): void
     {
         $context = $this->context();
         $this->audit($context, ['actor_user_id' => $context['actor']->id]);
 
-        DB::table('users')->where('id', $context['actor']->id)->delete();
+        try {
+            DB::table('users')->where('id', $context['actor']->id)->delete();
+            $this->fail('Expected actor user delete restriction');
+        } catch (QueryException) {
+            $this->addToAssertionCount(1);
+        }
 
         $audit = DB::table('delivery_audits')->first();
 
         $this->assertNotNull($audit);
-        $this->assertNull($audit->actor_user_id);
+        $this->assertSame($context['actor']->id, $audit->actor_user_id);
+    }
+
+    public function test_audit_rows_cannot_be_updated(): void
+    {
+        $context = $this->context();
+        $this->audit($context);
+        $auditId = (int) DB::table('delivery_audits')->value('id');
+
+        $this->expectException(QueryException::class);
+
+        DB::table('delivery_audits')->where('id', $auditId)->update(['reason' => 'changed']);
+    }
+
+    public function test_audit_rows_cannot_be_deleted(): void
+    {
+        $context = $this->context();
+        $this->audit($context);
+        $auditId = (int) DB::table('delivery_audits')->value('id');
+
+        $this->expectException(QueryException::class);
+
+        DB::table('delivery_audits')->where('id', $auditId)->delete();
     }
 
     /**
@@ -266,14 +293,14 @@ class DeliveryAuditTest extends TestCase
             'currency' => 'INR',
             'grams_per_delivery' => $plan->grams_per_delivery,
             'deliveries_per_cycle' => 4,
-            'varieties_per_delivery' => 4,
+            'varieties_per_delivery' => 1,
             'booking_at' => now(),
         ]);
         SubscriptionCycleVariety::create([
             'subscription_cycle_id' => $cycle->id,
             'microgreen_id' => Microgreen::factory()->create()->id,
             'sort_order' => 1,
-            'grams_per_delivery' => 12.50,
+            'grams_per_delivery' => $plan->grams_per_delivery,
         ]);
         $reservationId = (int) DB::table('delivery_slot_reservations')->insertGetId([
             'subscription_cycle_id' => $cycle->id,

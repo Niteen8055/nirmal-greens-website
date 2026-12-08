@@ -4,13 +4,15 @@
 
 The initial business profile specifies three subscription models:
 
-| Plan code | Plan name | Price per 30-day cycle* | Grams per delivery | Deliveries per cycle | Varieties per delivery |
+| Plan code | Plan name | Price per 30-day cycle* | Grams per delivery | Deliveries per cycle | Varieties per cycle |
 |---|---|---:|---:|---:|---:|
 | BASICS | Nirmal Basics | ₹1,499 | 50 g | 4 | 4 |
 | HEALTH | Nirmal Health | ₹2,499 | 100 g | 4 | 4 |
 | PERSONALIZED | Nirmal Personalized | ₹3,499 | 200 g | 4 | 4 |
 
 `*` The listed price is the charge for one 30-day cycle. Whether it includes applicable taxes or delivery charges is **pending commercial confirmation**. Do not present the price as inclusive until confirmed.
+
+`subscription_plans.varieties_per_delivery` is `1` because each delivery contains one assigned microgreen. The plan provides four selected varieties per cycle, not four varieties in each delivery.
 
 ## 2. Weight basis
 
@@ -24,29 +26,39 @@ Therefore, nominal cycle quantities are:
 | Nirmal Health | 100 g | 400 g |
 | Nirmal Personalized | 200 g | 800 g |
 
-The plan weight is modelled as the total quantity for a delivery across its four selected varieties. The allocation for each variety is stored separately in `subscription_cycle_varieties.grams_per_delivery`.
+**Confirmed:** The plan weight is the full quantity for each delivery. Each delivery contains one assigned microgreen and receives the full plan quantity.
 
-**Provisional implementation assumption (not owner-confirmed):** Split the plan total equally across the four varieties. For example, 100 g total means 25 g per variety. Keep the allocation strategy configurable so custom allocation can be added later. Validate that the four allocations sum exactly to the plan's total grams per delivery.
+- Each cycle variety row stores the full plan quantity in `subscription_cycle_varieties.grams_per_delivery`.
+- Each delivery stores the full plan quantity in `deliveries.quantity_grams`.
+- For a 50 g plan, every cycle variety row and every delivery is 50 g.
+- For a 100 g plan, every cycle variety row and every delivery is 100 g.
+- For a 200 g plan, every cycle variety row and every delivery is 200 g.
 
-**Open decision:** Equal versus custom variety allocation. Equal allocation is only the provisional initial implementation.
+The four cycle variety rows therefore total `4 × plan grams per delivery`. Do not split the plan quantity across varieties.
+
+The customer-specific allocation is stored through the four selected varieties and their selection order. Every delivery must have its produce reserved against that customer delivery before harvesting. Cultivation and sourcing operations remain outside the backend scope.
 
 ## 3. Variety selection
 
-**Confirmed:** Customer selects four distinct microgreens for a subscription cycle, and all four selected varieties are included in each of the four deliveries.
+**Confirmed:** Customer selects four distinct microgreens for a subscription cycle. Each selected variety is assigned to one delivery in selection order.
 
-Example:
+Example selection order:
 
-- Broccoli
-- Pink Radish
-- Mustard
-- Sunflower
+1. Broccoli
+2. Pink Radish
+3. Mustard
+4. Sunflower
 
 This produces:
 
-- Four selection records in `subscription_cycle_varieties`.
-- Four delivery records in `deliveries`.
-- Four `delivery_items` records per delivery.
-- Sixteen delivery-item records across the cycle.
+- Four selection records in `subscription_cycle_varieties`, with `sort_order` 1–4.
+- Four delivery records in `deliveries`, with `sequence_number` 1–4.
+- Delivery 1 receives Broccoli.
+- Delivery 2 receives Pink Radish.
+- Delivery 3 receives Mustard.
+- Delivery 4 receives Sunflower.
+
+Each delivery contains only its assigned microgreen. `delivery_items` is not part of the launch model. Every delivery must have its produce reserved against that customer delivery before harvesting. Cultivation and sourcing are handled by the client and are outside the backend scope.
 
 A customer should be able to choose a different set for a later subscription cycle. Existing cycle selections must not be overwritten when a subsequent cycle is created.
 
@@ -56,21 +68,24 @@ A customer should be able to choose a different set for a later subscription cyc
 
 - Each paid cycle has a fixed 30-day billing period.
 - A cycle has a sequential `cycle_number` within its subscription.
-- A cycle snapshots the plan name, price, currency, grams per delivery, number of deliveries and varieties.
-- Each paid cycle includes exactly four deliveries, and each delivery contains the four varieties selected for that cycle.
+- A cycle snapshots the plan name, price, currency, grams per delivery, number of deliveries and varieties per cycle.
+- Each paid cycle includes exactly four deliveries.
+- Each delivery contains only its assigned microgreen and receives the full plan quantity.
+- `varieties_per_delivery` is `1`; the cycle has four selected varieties, one per delivery.
 - A fifth delivery is never included in the previous cycle. Additional deliveries require a new cycle.
 - Different varieties can be selected for a subsequent cycle.
 - The customer makes a separate payment for each new cycle.
-- Do not create an automatic Razorpay subscription or mandate as part of the manual-billing model.
+- The payment method for the current launch is pending confirmation.
+- AutoPay is not confirmed for the current launch. It may be considered in the future and is not permanently excluded.
 - A cycle row may exist in `awaiting_payment` for checkout. It becomes paid, and its 30-day period starts, only after its payment is verified by the backend.
-- A renewal reminder may be sent before the next cycle is due, but the customer must initiate the payment.
+- A renewal reminder may be sent before the next cycle is due. Renewal payment follows the approved payment flow; AutoPay is not confirmed for launch.
 - Preserve historical cycle selections and purchase-time snapshots when a subsequent cycle is created.
 
 ### 4.1 Fixed 30-day billing period
 
 **Confirmed:** Billing uses exactly 30 consecutive local calendar dates in `Asia/Kolkata`. It does not use calendar-month addition or month-end clamping.
 
-- The verified payment timestamp is stored in UTC as `paid_at`.
+- The verified capture timestamp is stored in UTC as `paid_at`.
 - Convert `paid_at` to `Asia/Kolkata` before deriving the billing date.
 - `period_start_on` = successful payment date in `Asia/Kolkata`.
 - `period_end_on` = `period_start_on` + 29 calendar days, inclusive.
@@ -105,7 +120,7 @@ Example: all four deliveries finish on 20 December and renewal payment succeeds 
 ### 4.3 Cycle date semantics
 
 - `booking_at` — server-generated booking timestamp in UTC.
-- `paid_at` — successful payment confirmation timestamp in UTC.
+- `paid_at` — verified capture timestamp in UTC, not webhook arrival time.
 - `period_start_on` — successful payment date in `Asia/Kolkata`.
 - `period_end_on` — `period_start_on` + 29 calendar days, inclusive. Informational only.
 - `next_cycle_due_on` — latest successful payment date + 30 calendar days.
@@ -166,7 +181,7 @@ The first delivery is not necessarily on billing Day 1. Delivery dates can exten
 | Delivery 3 | Delivery 1 + 14 days |
 | Delivery 4 | Delivery 1 + 21 days |
 
-These dates are delivery-relative, not fixed billing-day numbers. Delivery 1 may fall on any billing day, so later deliveries can extend beyond Day 30.
+These are the confirmed delivery-relative Day 1, Day 8, Day 15 and Day 22 dates. They are not fixed billing-day numbers. Delivery 1 may fall on any billing day, so later deliveries can extend beyond Day 30.
 
 ### 5.4 Subscription and renewal flow
 
@@ -178,10 +193,10 @@ flowchart TD
     D --> E[Delivery 2, 3 and 4 set at 7-day intervals]
     E --> R1[Check availability for all four date/window slots]
     R1 --> R2[Reserve all four slots transactionally]
-    R2 --> R3[Create pending delivery placeholders]
-    R3 --> F[Customer completes Razorpay checkout]
+    R2 --> R3[Create four held slot reservations with 15-minute expiry]
+    R3 --> F[Customer completes the approved payment flow]
     F --> G{Backend verifies payment?}
-    G -- No --> H[Cycle stays awaiting payment or expires; release pending placeholders]
+    G -- No --> H[Cycle stays awaiting payment or expires; release all four slot reservations]
     G -- Yes --> I[Successful payment starts the 30-day billing cycle]
     I --> ACT[Activate the four pending deliveries]
     ACT --> J[Four paid deliveries fulfilled on their saved dates]
@@ -218,6 +233,7 @@ Suggested cycle statuses:
 - `completed`
 - `cancelled`
 - `payment_expired`
+- `payment_received_pending_scheduling`
 
 Cycle completion is measured by fulfilled deliveries, not by Day 30. Do not move a subscription to `expired` while a paid delivery remains incomplete.
 
@@ -227,12 +243,24 @@ Keep subscription lifecycle and individual cycle lifecycle separate.
 
 The business profile mentions one-time purchases as a planned part of the business model. They are not included in the initial subscription schema in this pack. Implement one-time orders as a separate order domain later, rather than forcing them into subscription-cycle tables.
 
-## 8. Provisional implementation assumptions
+## 8. Remaining implementation notes
 
-These items are engineering assumptions, not owner-confirmed business rules:
+The following items remain outside the confirmed rules above:
 
-- Plan weight is the total grams per delivery across the four varieties.
-- Initial allocation splits the total equally across the four varieties. Keep the strategy configurable and validate that allocations sum to the plan total.
 - Exactly 12:00 PM is treated as the after-cutoff branch in the initial implementation. See `delivery-scheduling.md`; owner confirmation is pending.
-- Slot reservation expiry is configuration. The exact duration is an open decision.
+- Friday-after-noon booking remains unconfigured until the owner specifies the target weekday.
 - Taxes and delivery charges stay separate from the plan base price until commercial confirmation. Do not state that plan prices include them.
+
+The confirmed rules are:
+
+- Fixed 30-day billing cycle.
+- Four selected varieties per cycle.
+- One selected variety per delivery, in selection order.
+- Four deliveries on delivery-relative Day 1, 8, 15 and 22.
+- Full plan quantity per delivery.
+- Customer-specific produce allocation.
+- One delivery window per cycle.
+- 15-minute checkout hold.
+- Assignment locks and append-only audit history defined in `fulfilment-rules.md`.
+
+The payment method is not confirmed. AutoPay is not confirmed for the current launch and may be considered in the future. Manual Razorpay Orders is a candidate, not an approved decision.
