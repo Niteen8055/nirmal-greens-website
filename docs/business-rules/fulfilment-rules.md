@@ -50,6 +50,13 @@ Cultivation and sourcing remain outside the backend scope. Do not add cultivatio
 - When both reservation and slot rows are locked, lock reservations first in ascending `delivery_slot_reservations.id`, then slots in ascending `delivery_slots.id`.
 - Duplicate payment callbacks and duplicate expiry jobs must be idempotent.
 - Old reservation state and slot assignment must be preserved in append-only audit history before recovery updates.
+- The verified payment capture timestamp decides reservation eligibility. Webhook arrival time is ignored.
+- Capture before `hold_expires_at`: held reservations become `confirmed`. If the expiry worker already expired them, hand off to `payment_received_pending_scheduling` without changing reservation status or capacity.
+- Capture at or after `hold_expires_at`: held reservations become `expired` and capacity is released exactly once. Already expired reservations stay unchanged. No handoff and no replacement scheduling.
+- A cycle in `awaiting_payment` with four expired reservations is an integrity conflict. Handoff is valid only from `payment_expired`; already `payment_received_pending_scheduling` is an idempotent no-op.
+- Released reservations are a failed-payment terminal state. A later successful payment does not restore capacity or automatically recover the set.
+- Confirmed reservations are idempotent at reservation level. Financial reconciliation of distinct payment references remains a Billing responsibility.
+- Reservation status, slot capacity and cycle status change in one transaction, or not at all.
 
 ## 4. Assignment and change locks
 

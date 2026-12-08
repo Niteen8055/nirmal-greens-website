@@ -77,6 +77,11 @@ Scenario: the customer reserves four slots, starts Razorpay checkout, the hold e
 
 The verified capture timestamp decides whether the payment is valid. Do not use webhook arrival time.
 
+- Capture before `hold_expires_at`: the payment is on time. Confirm held reservations. If the expiry worker already expired them, hand off to `payment_received_pending_scheduling`.
+- Capture at or after `hold_expires_at`: the payment is late. Expire held reservations and release capacity once. Already expired reservations stay unchanged. Do not hand off and do not start replacement scheduling.
+- Reservations in `released` state are failed-payment terminal. Do not recover them automatically.
+- A cycle in `awaiting_payment` with four expired reservations is an integrity conflict.
+
 Required recovery flow:
 
 1. Attempt to reserve all four original slots atomically.

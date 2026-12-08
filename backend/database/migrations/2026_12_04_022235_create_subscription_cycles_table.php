@@ -36,7 +36,7 @@ return new class extends Migration
             $table->timestamp('paid_at')->nullable();
             $table->date('period_start_on')->nullable();
             $table->date('period_end_on')->nullable();
-            $table->string('status', 30)->default('awaiting_payment');
+            $table->string('status', 50)->default('awaiting_payment');
             $table->timestamps();
 
             $table->unique(['subscription_id', 'cycle_number']);

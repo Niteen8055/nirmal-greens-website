@@ -156,4 +156,107 @@ final class EloquentDeliverySlotReservationStore implements DeliverySlotReservat
                 ->format('Y-m-d H:i:s'),
         ]);
     }
+
+    public function lockReservationsForCycle(int $cycleId): array
+    {
+        return DB::table('delivery_slot_reservations')
+            ->where('subscription_cycle_id', $cycleId)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get([
+                'id',
+                'subscription_cycle_id',
+                'sequence_number',
+                'delivery_slot_id',
+                'status',
+                'hold_expires_at',
+            ])
+            ->map(fn (object $reservation): array => [
+                'id' => (int) $reservation->id,
+                'subscription_cycle_id' => (int) $reservation->subscription_cycle_id,
+                'sequence_number' => (int) $reservation->sequence_number,
+                'delivery_slot_id' => (int) $reservation->delivery_slot_id,
+                'status' => (string) $reservation->status,
+                'hold_expires_at' => (string) $reservation->hold_expires_at,
+            ])
+            ->all();
+    }
+
+    public function overdueHeldCycleCandidates(
+        DateTimeImmutable $nowUtc,
+        int $afterReservationId,
+        int $limit,
+    ): array {
+        return DB::table('delivery_slot_reservations')
+            ->select('subscription_cycle_id')
+            ->selectRaw('MIN(id) AS cursor_id')
+            ->where('status', 'held')
+            ->where('hold_expires_at', '<=', $nowUtc
+                ->setTimezone(new DateTimeZone('UTC'))
+                ->format('Y-m-d H:i:s'))
+            ->groupBy('subscription_cycle_id')
+            ->havingRaw('MIN(id) > ?', [$afterReservationId])
+            ->orderByRaw('MIN(id)')
+            ->limit($limit)
+            ->get()
+            ->map(fn (object $candidate): array => [
+                'cycle_id' => (int) $candidate->subscription_cycle_id,
+                'cursor_id' => (int) $candidate->cursor_id,
+            ])
+            ->all();
+    }
+
+    public function updateReservationStatus(
+        int $reservationId,
+        string $expectedStatus,
+        string $newStatus,
+    ): void {
+        $updated = DB::table('delivery_slot_reservations')
+            ->where('id', $reservationId)
+            ->where('status', $expectedStatus)
+            ->update([
+                'status' => $newStatus,
+                'updated_at' => now(),
+            ]);
+
+        if ($updated !== 1) {
+            throw new RuntimeException(
+                "Reservation [{$reservationId}] was not in expected status [{$expectedStatus}].",
+            );
+        }
+    }
+
+    public function decrementReservedCount(int $slotId): void
+    {
+        $updated = DB::table('delivery_slots')
+            ->where('id', $slotId)
+            ->where('reserved_count', '>', 0)
+            ->decrement('reserved_count');
+
+        if ($updated !== 1) {
+            throw new RuntimeException(
+                "Delivery slot [{$slotId}] capacity could not be released exactly once.",
+            );
+        }
+    }
+
+    public function updateCycleStatus(
+        int $cycleId,
+        string $expectedStatus,
+        string $newStatus,
+    ): void {
+        $updated = DB::table('subscription_cycles')
+            ->where('id', $cycleId)
+            ->where('status', $expectedStatus)
+            ->update([
+                'status' => $newStatus,
+                'updated_at' => now(),
+            ]);
+
+        if ($updated !== 1) {
+            throw new RuntimeException(
+                "Subscription cycle [{$cycleId}] was not in expected status [{$expectedStatus}].",
+            );
+        }
+    }
 }

@@ -45,4 +45,39 @@ interface DeliverySlotReservationStore
         int $slotId,
         DateTimeImmutable $holdExpiresAt,
     ): int;
+
+    /**
+     * @return list<array{
+     *     id: int,
+     *     subscription_cycle_id: int,
+     *     sequence_number: int,
+     *     delivery_slot_id: int,
+     *     status: string,
+     *     hold_expires_at: string
+     * }>
+     */
+    public function lockReservationsForCycle(int $cycleId): array;
+
+    /**
+     * @return list<array{cycle_id: int, cursor_id: int}>
+     */
+    public function overdueHeldCycleCandidates(
+        DateTimeImmutable $nowUtc,
+        int $afterReservationId,
+        int $limit,
+    ): array;
+
+    public function updateReservationStatus(
+        int $reservationId,
+        string $expectedStatus,
+        string $newStatus,
+    ): void;
+
+    public function decrementReservedCount(int $slotId): void;
+
+    public function updateCycleStatus(
+        int $cycleId,
+        string $expectedStatus,
+        string $newStatus,
+    ): void;
 }

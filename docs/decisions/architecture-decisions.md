@@ -130,6 +130,13 @@ Reservation lifecycle:
 - **Failed payment or expired hold:** release all four reserved slots. Mark each reservation `released` or `expired` as applicable. Decrement each slot's `reserved_count` exactly once. Never physically delete reservation records.
 - **History:** preserve reservation records and their state transitions for auditing and troubleshooting.
 - **Idempotency:** duplicate payment callbacks and duplicate expiry jobs must be safe and must not increment or decrement capacity twice.
+- **Eligibility boundary:** the verified capture timestamp decides eligibility, not webhook arrival. Capture before `hold_expires_at` is on time. Capture at or after it is late.
+- **On-time capture with expired rows:** hand off to `payment_received_pending_scheduling` only when the cycle is `payment_expired`. Do not confirm expired rows.
+- **Late capture:** expire held rows and release capacity once. Already expired rows stay unchanged. Do not hand off or schedule replacements.
+- **Cycle integrity:** `awaiting_payment` with four expired reservations is an integrity conflict. Already `payment_received_pending_scheduling` is an idempotent no-op.
+- **Released:** failed-payment terminal state. No automatic recovery or capacity restoration.
+- **Confirmed:** reservation idempotent only. Billing reconciles distinct payment references.
+- **Atomicity:** reservation status, slot capacity and cycle status change together or not at all.
 - **Lock order:** when both are locked, lock reservation rows first in ascending `delivery_slot_reservations.id`, then slot rows in ascending `delivery_slots.id`.
 
 Late payment after hold expiry follows ADR-018. Admin replacement scheduling reuses the same four persistent reservation records.

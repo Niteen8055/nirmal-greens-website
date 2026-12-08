@@ -83,6 +83,12 @@ Reservation lifecycle:
 - **Idempotency:** duplicate payment callbacks and duplicate expiry jobs must be safe and must not increment or decrement capacity twice.
 - **Late payment recovery:** reuse the existing reservation records for the corresponding delivery sequences. Update slot assignments and statuses transactionally.
 - **Admin replacement scheduling:** reuse the same reservation records, preserve the original delivery window and preserve seven-day spacing between replacement deliveries.
+- **Eligibility:** the verified capture timestamp decides eligibility, not webhook arrival.
+- **On-time capture:** capture before `hold_expires_at` confirms held reservations. If the worker already expired them, hand off to `payment_received_pending_scheduling`.
+- **Late capture:** capture at or after `hold_expires_at` expires held reservations and releases capacity once. Already expired reservations stay unchanged. No handoff and no replacement scheduling.
+- **Cycle integrity:** `awaiting_payment` with four expired reservations is an integrity conflict. Handoff is valid only from `payment_expired`.
+- **Released:** failed-payment terminal state. Do not restore capacity or recover automatically.
+- **Confirmed:** reservation idempotent only. Financial reconciliation remains Billing-owned.
 
 Late payment after hold expiry follows `payment-rules.md`. If the original slots are unavailable, reserve none and set the cycle to `payment_received_pending_scheduling` for admin replacement scheduling.
 

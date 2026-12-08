@@ -469,6 +469,12 @@ Scenario: the customer reserves four slots, starts the approved payment checkout
 
 The verified capture timestamp decides whether the payment is valid. Do not use webhook arrival time.
 
+- Capture before `hold_expires_at`: confirm held reservations. If the worker expired them already, hand off only from `payment_expired` to `payment_received_pending_scheduling`.
+- Capture at or after `hold_expires_at`: expire held reservations, release capacity once, and set the cycle to `payment_expired`. Already expired reservations stay unchanged. No handoff.
+- `awaiting_payment` with four expired reservations is an integrity conflict.
+- Released reservations are terminal for failed payment and are not recovered automatically.
+- Reservation, capacity and cycle updates commit together or not at all.
+
 Required recovery flow:
 
 1. Attempt to reserve all four original slots atomically.
